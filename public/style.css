@@ -6,7 +6,7 @@ body{margin:0;overflow:hidden;background:#ddc39e;font:500 14px system-ui;color:v
 #room,#bed,canvas,header{position:absolute;inset:0;overflow:hidden}
 #bed{background:url(assets/window.webp) center/cover;transition:filter 1.4s}
 #room:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 40% 45%,transparent 48%,#58230029);z-index:0}
-canvas{width:100%;height:100%;touch-action:none}
+canvas{width:100%;height:100%;touch-action:pinch-zoom}
 #stage{cursor:grab;outline-offset:-5px}
 #stage:active{cursor:grabbing}
 #stage.busy{cursor:none}
@@ -101,8 +101,7 @@ h1 em{font:normal 1.12em Caveat;letter-spacing:0}
 }
 .byline{display:block;margin:3px 0 0 4px;font:550 clamp(12px,1.02vw,16px)/1.4 system-ui}
 header{align-items:flex-start}
-@media(max-width:610px){.byline{width:190px;font-size:11px;margin-left:0}}
-@media(max-width:359px){.byline{width:145px}}
+@media(max-width:610px){.byline{margin-left:0}}
 .brand{position:relative}
 .brand:before{content:'';position:absolute;z-index:-1;inset:-120px -35% -90px -60%;background:radial-gradient(ellipse,#fff1d9c9 8%,#fff1d98c 37%,transparent 71%)}
 .night .brand:before{background:radial-gradient(ellipse,#102239b8 8%,#10223980 37%,transparent 71%)}
@@ -172,7 +171,7 @@ header{align-items:flex-start}
 }
 @media(max-width:1135px) and (max-height:490px){
   .controls{width:calc(100vw - 18px);gap:7px;justify-content:center}
-  #cats{overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;touch-action:pan-x}
+  #cats{overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;touch-action:pan-x pinch-zoom}
   #cats::-webkit-scrollbar{display:none}
   #cats button{flex:none;scroll-snap-align:start;width:40px;height:40px}
   #tray button{width:38px;height:38px}
@@ -182,19 +181,21 @@ header{align-items:flex-start}
 }
 @media(max-height:542px){#panel{overflow:auto;max-height:calc(100dvh - 85px)}}
 
-#lovers,#pets{white-space:nowrap;font-variant-numeric:tabular-nums}
-#lovers:before,#pets:before{content:'•';padding:0 .5em}
-@media(max-width:610px),(max-height:540px) and (max-width:719px){
-  .byline{max-width:none;width:max-content;white-space:nowrap;font-size:clamp(10px,2.8vw,11px)}
-  .brand{width:185px}
+/* Keep each stat intact. A separator at the start of a wrapped row clips away. */
+.brand{min-width:0;margin-right:12px}
+.byline{display:flex;flex-wrap:wrap;--dot:1.4em;column-gap:var(--dot);overflow:hidden;white-space:nowrap}
+.byline span{position:relative;font-variant-numeric:tabular-nums}
+.byline span:before{content:'•';position:absolute;left:calc(0em - var(--dot));width:var(--dot);text-align:center}
+@media(max-width:610px){
+  .byline{width:calc(100vw - 2 * var(--pad));max-width:none;font-size:clamp(9px,2.75vw,11px)}
+  .brand{width:185px;margin-right:0}
   .brand:before{right:-65%}
 }
-@media(max-height:540px) and (min-width:590px) and (max-width:830px){
-  .byline{white-space:normal;max-width:177px}
-  #lovers{display:block}
-  #lovers:before{display:none}
-}
 @media(max-width:360px){.brand{width:146px}}
+@media(max-width:370px),(min-width:986px) and (max-width:1023px),(min-width:806px) and (max-width:900px) and (max-height:540px){
+  .byline{--dot:1em;letter-spacing:-.01em}
+}
+@media(min-width:806px) and (max-width:900px) and (max-height:540px){.byline{font-size:10px}}
 
 #tray [data-hand]{padding:3px}
 #tray [data-hand] span{display:block;position:relative;border-radius:50%;overflow:hidden;width:100%;height:100%;background:#edd7b8}
@@ -221,15 +222,6 @@ header{align-items:flex-start}
 }
 #cats [data-cat=kittens] img{width:118%;left:-9%;top:3%}
 
-@media(max-width:1100px),(max-height:540px) and (max-width:1180px){
-  .byline{max-width:none;white-space:nowrap}
-  #started{display:block}
-  #lovers{display:inline}
-  #lovers:before{display:none}
-}
-@media(max-width:718px) and (min-width:590px) and (max-height:540px){
-  .byline{font-size:9px}
-}
 @media(max-width:359px){
   #company{top:calc(100% + 8px)}
 }
@@ -251,7 +243,7 @@ header{align-items:flex-start}
 .night .online #chatState:before{background:#82df9e}
 #chatClose{background:var(--wash);width:38px;height:38px}
 .conversation{position:relative;flex:1;min-height:0;border-top:1px solid var(--wash)}
-#messages{height:100%;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;touch-action:pan-y;padding:5px 1px}
+#messages{height:100%;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;padding:5px 1px}
 #quiet{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center;font:26px/1.25 Caveat}
 #quiet img{width:137px;margin-bottom:-6px}
 .msg{display:flex;align-items:flex-start;gap:9px;padding:8px 1px 7px 2px;position:relative}
@@ -287,3 +279,10 @@ header{align-items:flex-start}
 @media(max-width:355px){nav button,#chat{width:36px;height:36px}h1{font-size:16px}.brand{width:130px}}
 @media(max-width:540px){#lounge{height:clamp(251px,37dvh,392px);width:calc(100vw - 2*var(--pad))}#chat:after{display:none}}
 @media(max-height:470px){#lounge{padding:9px 12px}.chatHead{margin:0 0 6px 5px}#chatHeading{font-size:20px}#quiet img{display:none}}
+
+/* Keep single-finger petting, let two fingers zoom back out, and prevent
+   double taps on the controls from magnifying the page. */
+#room,button,input{touch-action:manipulation}
+#room.magnified #stage{touch-action:manipulation}
+html,body{height:100%;width:100%;overflow:hidden;overscroll-behavior:none}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}

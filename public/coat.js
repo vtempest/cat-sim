@@ -619,7 +619,7 @@ export function renderer(canvas,cat,tail,gaze,hand){
    if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
    gl.useProgram(p)
    const u={stalk:gl.getUniformLocation(p,'stalk'),trio:gl.getUniformLocation(p,'trio'),litter:gl.getUniformLocation(p,'litter[0]')}
-   for(let name of ['warning','bounds','cast','coatId','elbow','dilation','palm','curl','light','grain','response','gaze','wake','view','body','limbs','head','night','eyes'])u[name]=gl.getUniformLocation(p,name)
+   for(let name of ['warning','bounds','tailLight','coatId','elbow','dilation','palm','curl','light','grain','response','gaze','wake','view','body','limbs','head','night','eyes'])u[name]=gl.getUniformLocation(p,name)
    gl.uniform1i(u.wake,1);gl.uniform1i(u.gaze,2);gl.uniform1i(u.grain,3)
    return {p,u}
  }
@@ -647,7 +647,22 @@ export function renderer(canvas,cat,tail,gaze,hand){
    float diffuse=textureLod(coat,uv,5.55).a;
    frag=vec4(.19,.085,.026,(tight*.49+diffuse*.26)*smoothstep(.28,.68,uv.y)*separateToes(uv*vec2(1536,1024)));
  }`
- const foot=program(skinVS,shadowFS),train=program(tailVS,shadowFS)
+ // Contact darkens the bed, but the lifted hook throws a soft shadow
+ // on the haunch only. The light follows height along the moving tail.
+ const tailShade=`#version 300 es
+ precision highp float;precision highp sampler2D;
+ uniform sampler2D coat;
+ uniform vec2 tailLight;
+ in vec2 uv;
+ out vec4 frag;
+ void main(){
+   float lifted=tailLight.x*smoothstep(.1,.72,uv.x);
+   float alpha=textureLod(coat,uv,4.2+lifted*1.65).a;
+   float low=(1.-smoothstep(.0,.38,lifted))*.35;
+   float high=smoothstep(.35,.59,uv.x)*(.18-.085*lifted);
+   frag=vec4(.16,.068,.024,alpha*mix(low,high,tailLight.y));
+ }`
+ const foot=program(skinVS,shadowFS),train=program(tailVS,tailShade)
  const skin=program(skinVS,skinFS),plume=program(tailVS,tailFS)
  let angry
  let arm=texture(hand)
@@ -749,6 +764,7 @@ export function renderer(canvas,cat,tail,gaze,hand){
      }
      gl.bufferData(gl.ARRAY_BUFFER,ribbon,gl.DYNAMIC_DRAW)
      use(train,curve,4,band,5,9)
+     gl.uniform2f(train.u.tailLight,s.plume.lift,0)
      gl.drawElements(gl.TRIANGLES,index.length,gl.UNSIGNED_SHORT,0)
    }
    if(!s.roll){
@@ -778,6 +794,10 @@ export function renderer(canvas,cat,tail,gaze,hand){
      gl.enableVertexAttribArray(0)
    }
    if(!litter){
+     const rise=s.plume.lift
+     use(train,curve,4,band,9+14*rise,16+29*rise)
+     gl.uniform2f(train.u.tailLight,rise,1)
+     gl.drawElements(gl.TRIANGLES,60*72,gl.UNSIGNED_SHORT,40*72*2)
      use(plume,curve,4,band)
      gl.drawElements(gl.TRIANGLES,60*72,gl.UNSIGNED_SHORT,40*72*2)
    }

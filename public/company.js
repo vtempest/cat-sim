@@ -65,11 +65,10 @@ export function company(cats,names,s,motion){
     if(!rooms||!rooms[selected()]){bar.hidden=true;return}
     const cat=selected(),name=s.kittens?'the kittens':names[s.catId],room=rooms[cat],count=room.count
     const vote=pending.get(cat)??room.vote
-    const narrow=innerWidth<380||innerHeight<=540&&innerWidth<880||count>999||room.up>999||room.down>999
-    const label=count===0?names[s.catId]:narrow?count+' petting '+name:count+' '+(count===1?'person':'people')+' petting '+name
+    const label=count===0?names[s.catId]:count+' petting '+name
     if($('together').textContent!==label)$('together').textContent=label
     $('visitors').classList.toggle('active',count>0)
-    $('visitors').title=count+' '+(count===1?'person':'people')+' petted '+name+' in the last 3 minutes'
+    $('visitors').title='Petting '+name+' in the last 3 minutes'
     votes.forEach((b,i)=>{
       const v=i?-1:1
       const total=(i?room.down:room.up)+Number(vote===v)-Number(room.vote===v)
@@ -138,10 +137,11 @@ export function company(cats,names,s,motion){
       failures=retry=0
       if(vote===pending.get(cat))pending.delete(cat)
       const all=$('lovers')
-      const total=cats.reduce((n,cat)=>n+(data.rooms[cat]?.count||0),0)
-      all.textContent=total.toLocaleString('en-US')+(total===1?' cat lover':' cat lovers')
-      all.title='Sum of active visitors per cat in the last 3 minutes'
-      all.hidden=false
+      // Older servers only return a sum of room counts. Never present that
+      // number as distinct activity, even during a rolling release.
+      const active=data.uniqueBrowsers
+      all.hidden=!Number.isSafeInteger(active)||active<0
+      all.textContent=all.hidden?'':active.toLocaleString('en-US')+(active===1?' cat lover':' cat lovers')
       rooms=data.rooms
       paint();sort()
     }catch(err){

@@ -2,7 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover">
+<script>
+  // Some mobile browsers restore even the last pinch scale on reload.
+  // Start a refresh fitted to the screen, then allow normal zoom gestures.
+  if(performance.getEntriesByType('navigation')[0]?.type==='reload'){
+    const viewport=document.querySelector('meta[name=viewport]')
+    const normal=viewport.content
+    viewport.content=normal+',maximum-scale=1'
+    addEventListener('pageshow',()=>requestAnimationFrame(()=>{viewport.content=normal}),{once:true})
+  }
+</script>
 <meta name="theme-color" content="#ebd4ad">
 <title>Cat Simulator</title>
 <meta name="description" content="Pet a sleepy cat. Find her favorite spot, listen to her purr, and see what she dreams about.">
@@ -22,7 +32,7 @@
   <div id="prop" hidden><div></div></div>
   <header>
     <div class="brand"><h1><svg viewBox="0 0 62 42" aria-hidden="true"><path d="M9 21Q7 16 9 10L17 15Q22 13 26 15L32 9L33 20C38 28 31 33 21 33C11 33 4 29 9 21ZM13 24Q15 26 17 24M24 24Q26 26 28 24M20 28h1M32 12C47 -3 62 17 55 29C51 36 40 36 36 32C33 28 37 24 41 26C49 30 51 22 47 19M4 24L8 25M3 28h5"/></svg><span>Cat Simulator</span></h1>
-    <div class="byline"><span id="lovers" title="People petting any cat in the last 3 minutes" hidden></span><span id="pets" title="Pets reported across all cats since counting began" hidden></span></div></div>
+    <div class="byline"><span id="lovers" title="Petting any cat in the last 3 minutes. Switching cats counts only once." hidden></span><span id="pets" title="Pets reported across all cats since counting began" hidden></span></div></div>
     <div id="company" role="group" aria-label="Petting and votes" hidden>
       <span id="visitors" title="People who petted this cat in the last three minutes"><i></i><span id="together" aria-live="polite"></span></span>
       <button id="up" aria-pressed="false" data-tip="Upvote">

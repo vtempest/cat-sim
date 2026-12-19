@@ -110,6 +110,7 @@ export class CatRoom extends DurableObject {
     return Response.json({
       rooms: this.snapshot(id),
       pets: this.pets,
+      uniqueBrowsers: this.visitors.size,
     })
   }
 

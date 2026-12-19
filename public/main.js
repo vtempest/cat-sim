@@ -1,3 +1,4 @@
+import {wag} from './tails.js'
 import {baseOutline,requestTurn,turnHit,resetTurn,turn,turnShadow} from './tumble.js'
 import {protest,flinch} from './hiss.js'
 import {kittenNose,kittenShadow} from './kittens.js'
@@ -70,7 +71,7 @@ window.addEventListener('choosecat',async ({detail:name})=>{
     s.trust=s.dream=s.purr=s.patience=s.alert=0
     nearNose=false;nipTime=boop=lastPet=ruffled=-20
     s.hissSound?.stop();s.hissSound=null
-    s.protestAt=-20;s.hiss=s.recoil=s.strike=s.tx=s.ty=0
+    s.plume=null;s.protestAt=-20;s.hiss=s.recoil=s.strike=s.tx=s.ty=0
     friction=s.glare=s.against=0
     earTime=s.time;tailTime=s.time
     stage.setAttribute('aria-label',s.kittens?'Three kittens. Pet each one, scratch under a chin or tap a nose. Hold Space to pet them or press M for a mouse.':id?otherLabel.replace('Marmalade',names[id]):stageLabel)
@@ -127,6 +128,13 @@ function resize(){
   layout();release()
 }
 window.addEventListener('resize',resize)
+function updateMagnification(){
+  const enlarged=window.visualViewport?.scale>1.01
+  room.classList.toggle('magnified',enlarged)
+  if(enlarged)release()
+}
+window.visualViewport?.addEventListener('resize',updateMagnification)
+window.addEventListener('pageshow',updateMagnification)
 document.fonts.ready.then(()=>{if(s.width)layout()})
 function hit(x,y){
   if(s.roll){const touch=turnHit(s,x,y);if(touch!==null)return touch}
@@ -142,6 +150,7 @@ function onTail(x,y){
   return -1
 }
 let hover=false,inside=false,dragCounted=false,sweep=null
+updateMagnification()
 function petContact(t,x,y){
   if(!s.contact){sweep=null;return false}
   if(!hover){
@@ -195,6 +204,7 @@ function release(){
 }
 stage.addEventListener('contextmenu',e=>{if(e.pointerType==='touch')e.preventDefault()})
 stage.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch'&&room.classList.contains('magnified'))return
   if(pointer!==null||!render||e.button!==0||keyboard)return
   pointer=e.pointerId;stage.setPointerCapture(pointer);stage.focus({preventScroll:true});inside=e.pointerType==='mouse'
   point(e.clientX,e.clientY);begin()
@@ -322,36 +332,6 @@ $('reset').onclick=()=>{
   pickHand(options[0]);volume();layout()
 }
 
-// Fixed-length links with a travelling curl. Each cross section uses its local
-// tangent, so a touch can pull the tip without unmooring the base of the tail.
-function tail(dt){
-  const t=s.time,k=reduced()?0:1
-  const f=1-exp(-dt*8)
-  const grab=s.down&&tailGrip>0
-  const pos=s.path[grab?tailGrip:100]
-  s.tx+=f*(grab?clamp((s.x-pos.rx)||0,-240,240):0)-f*s.tx
-  s.ty+=f*(grab?clamp((s.y-pos.ry)||0,-235,235):0)-f*s.ty
-  const swing=k*(.13*sin(1.58*t)+.12*sin(2.3*t)+.37*sin(8*(t-tailTime))*exp(-2.4*(t-tailTime))+.17*s.alert*sin(5*t)+s.zoom*.38*sin(t*12)+s.patience*.24*sin(9*t))
-  let x=1230+29*(s.hips||0),y=492-s.rump*112+33*(s.hips||0)
-  for(let i=0;i<=100;i++){
-    const u=i/100
-    const a=-.09-s.rump*.39+(.52*s.rump+3.29)*clamp((u-.145)/.485)+mix(swing*clamp((u-.54)*2.5)+k*.2*sin(t*1.73-u*8)*clamp((u-.65)*3),k*.47*sin(11*t-u*7)*clamp((u-.8)*5),s.watch)
-    const p=s.path[i]
-    p.rx=x;p.ry=y
-    const ratio=clamp(i/(grab?Math.max(75,tailGrip):91))
-    const weight=ratio*ratio*(3-2*ratio)
-    p.x=x+weight*s.tx;p.y=y+weight*s.ty
-    x+=13.95*cos(a);y+=13.95*sin(a)
-  }
-  for(let i=0;i<=100;i++){
-    const p=s.path[i],a=s.path[Math.max(0,i-1)],b=s.path[Math.min(100,i+1)]
-    const r=(200+s.fluff*28)/Math.max(1,hypot(b.y-a.y,b.x-a.x))
-    const nx=(a.y-b.y)*r,ny=(b.x-a.x)*r
-    const j=i*8,d=s.ribbon
-    d[j]=p.x-nx;d[j+1]=p.y-ny;d[j+2]=i/100;d[j+3]=0
-    d[j+4]=p.x+nx;d[j+5]=p.y+ny;d[j+6]=i/100;d[j+7]=1
-  }
-}
 let nipTime=-12,nearNose=false,ruffled=-12,friction=0,glance=0
 let oldX=0,oldY=0,wasDown=false,wasTouching=false
 // A brief independent pinna reflex followed by a slower return to rest.
@@ -557,7 +537,7 @@ function move(dt){
   }
   flinch(s,!k)
   turn(s,dt,!k)
-  tail(dt)
+  wag(s,dt,!k,tailGrip,tailTime)
 
   const n=nuzzle(s,dt,!k)
   if(s.recoil){
@@ -595,7 +575,10 @@ function cast(){
     pool(264-20*s.pawL+Math.min(0,dx),958+45*s.pawL+(dx<0?dy:0),115,45,.16,.79)
     if(!s.hiss||s.catId!==0)pool(433+Math.max(0,dx),972+45*s.pawR+(dx>0?dy:0),122,46,-.13,.8)
   }
-  for(let i=17;i<101;i+=4){const p=s.path[i];pool(p.x+3,p.y+43,114,79,0,.26)}
+  for(let i=17;i<101;i+=4){
+    const p=s.path[i],h=p.z
+    pool(p.x+3+h*.08,p.y+43+h*.66,114+.22*h,79+.21*h,0,.26*exp(-.008*h))
+  }
   c.restore()
 }
 function frame(ms){

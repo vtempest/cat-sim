@@ -150,6 +150,8 @@ export function chat(base,id,cats,selected){
   function fit(){
     if(panel.hidden)return
     const viewport=window.visualViewport
+    // Panning a zoomed page must not make chat chase the viewport.
+    if(viewport?.scale>1.01)return
     const top=viewport?.offsetTop||0,height=viewport?.height||innerHeight
     const inset=Math.max(0,innerHeight-top-height)
     const compact=height<515||inset>80
