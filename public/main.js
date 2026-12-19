@@ -1,11 +1,11 @@
-import {baseOutline,requestTurn,turnHit,resetTurn,turn,turnShadow} from './tumble.js?v=f57e31c505e3'
-import {protest,flinch} from './hiss.js?v=f57e31c505e3'
-import {kittenNose,kittenShadow} from './kittens.js?v=f57e31c505e3'
-import {visit,drawVisitor} from './mouse.js?v=f57e31c505e3'
-import {company} from './company.js?v=f57e31c505e3'
-import {renderer} from './coat.js?v=f57e31c505e3'
-import {Sound} from './sound.js?v=f57e31c505e3'
-import {atmosphere} from './dream.js?v=f57e31c505e3'
+import {baseOutline,requestTurn,turnHit,resetTurn,turn,turnShadow} from './tumble.js'
+import {protest,flinch} from './hiss.js'
+import {kittenNose,kittenShadow} from './kittens.js'
+import {visit,drawVisitor} from './mouse.js'
+import {company} from './company.js'
+import {renderer} from './coat.js'
+import {Sound} from './sound.js'
+import {atmosphere} from './dream.js'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'), air=$('air'), prop=$('prop'),room=$('room')
@@ -612,11 +612,3 @@ document.addEventListener('visibilitychange',()=>{
   else{if(sound.enabled)sound.ctx?.resume();run()}
 })
 
-const clock=$('started')
-function updateClock(){
-  const minutes=Math.max(0,Math.floor((Date.now()-Date.parse(clock.dateTime))/60000))
-  const [amount,unit]=minutes<60?[minutes,'minute']:minutes<1440?[Math.floor(minutes/60),'hour']:[Math.floor(minutes/1440),'day']
-  clock.textContent=minutes?'Started building '+amount+' '+unit+(amount===1?'':'s')+' ago':'Started building just now'
-}
-updateClock()
-setInterval(updateClock,10000)
