@@ -1,0 +1,33 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "cat-sim",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-13",
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/cat-room", "/cat-room/*"]
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "CAT_ROOM",
+        "class_name": "CatRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["CatRoom"]
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  }
+}

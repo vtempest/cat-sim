@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover">
+<script>
+  // Some mobile browsers restore even the last pinch scale on reload.
+  // Start a refresh fitted to the screen, then allow normal zoom gestures.
+  if(performance.getEntriesByType('navigation')[0]?.type==='reload'){
+    const viewport=document.querySelector('meta[name=viewport]')
+    const normal=viewport.content
+    viewport.content=normal+',maximum-scale=1'
+    addEventListener('pageshow',()=>requestAnimationFrame(()=>{viewport.content=normal}),{once:true})
+  }
+</script>
+<meta name="theme-color" content="#ebd4ad">
+<title>Cat Simulator</title>
+<meta name="description" content="Pet a sleepy cat. Find her favorite spot, listen to her purr, and see what she dreams about.">
+<meta property="og:title" content="Cat Simulator">
+<meta property="og:description" content="Pet a sleepy cat. Find her favorite spot, listen to her purr, and see what she dreams about.">
+<meta property="og:image" content="/assets/marmalade.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='25' font-size='26'>🐈</text></svg>">
+<link rel="preload" as="image" href="assets/marmalade.webp">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="room">
+  <div id="bed"></div>
+  <canvas id="shadow"></canvas><canvas id="stage" tabindex="0" aria-label="Marmalade, a sleeping ginger cat. Stroke her fur, scratch her cheeks or tap her nose. Hold Space to pet her, T to play with her tail or B to boop her nose. Press M for a mouse or R for Marmalade to roll over."></canvas>
+  <canvas id="air"></canvas>
+  <div id="prop" hidden><div></div></div>
+  <header>
+    <div class="brand"><h1><svg viewBox="0 0 62 42" aria-hidden="true"><path d="M9 21Q7 16 9 10L17 15Q22 13 26 15L32 9L33 20C38 28 31 33 21 33C11 33 4 29 9 21ZM13 24Q15 26 17 24M24 24Q26 26 28 24M20 28h1M32 12C47 -3 62 17 55 29C51 36 40 36 36 32C33 28 37 24 41 26C49 30 51 22 47 19M4 24L8 25M3 28h5"/></svg><span>Cat Simulator</span></h1>
+    <div class="byline"><span id="lovers" title="Petting any cat in the last 3 minutes. Switching cats counts only once." hidden></span><span id="pets" title="Pets reported across all cats since counting began" hidden></span></div></div>
+    <div id="company" role="group" aria-label="Petting and votes" hidden>
+      <span id="visitors" title="People who petted this cat in the last three minutes"><i></i><span id="together" aria-live="polite"></span></span>
+      <button id="up" aria-pressed="false" data-tip="Upvote">
+        <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 10 11 4 17 10M11 4v14"/></svg><span>0</span>
+      </button>
+      <button id="down" aria-pressed="false" data-tip="Downvote">
+        <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 12 11 18 17 12M11 18V4"/></svg><span>0</span>
+      </button>
+    </div>
+    <nav aria-label="Room">
+      <button id="chat" aria-label="Cat chat" aria-expanded="false" aria-controls="lounge" data-tip="Chat with other cat lovers">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6 3 2 6.6 2 11.5c0 2.6 1.2 4.7 3.3 6.2l-1 3.8 5-1.8c.9.2 1.8.3 2.7.3 6 0 10-3.6 10-8.5S18 3 12 3Z"/><path d="M8 11.5h.1m3.9 0h.1m3.9 0h.1" stroke-width="2.7"/></svg>
+        <span>Chat</span>
+      </button>
+      <button id="sound" aria-label="Sound" aria-pressed="true" data-tip="Mute">
+        <svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path class="on" d="M15.5 8.5Q18.6 12 15.5 15.5M18.5 5.5Q24 12 18.5 18.5"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg>
+      </button>
+      <button id="moon" aria-label="Moonlight" aria-pressed="false" data-tip="Moonlight">
+        <svg viewBox="0 0 24 24"><path class="off" d="M20.6 14.1A9 9 0 0 1 9.9 3.4 9 9 0 1 0 20.6 14.1Z"/><g class="on"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></g></svg>
+      </button>
+      <button id="expand" aria-label="Full screen" aria-pressed="false" data-tip="Full screen">
+        <svg viewBox="0 0 24 24"><path class="off" d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/><path class="on" d="M4 9h5V4m6 0v5h5m0 6h-5v5M9 20v-5H4"/></svg>
+      </button>
+    </nav>
+  </header>
+  <aside id="lounge" aria-labelledby="chatHeading" hidden>
+    <div class="chatHead"><div><h2 id="chatHeading">Cat chat</h2><div id="chatState" role="status">Connecting…</div></div>
+      <button id="chatClose" aria-label="Close chat"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    </div>
+    <div class="conversation">
+      <div id="messages" role="log" aria-label="Public messages" tabindex="0"></div>
+      <div id="quiet" hidden><div><img alt="" src="assets/kittens-mini.webp"><div>Who’s your favorite?</div></div></div>
+      <button id="newMessages" hidden>New messages ↓</button>
+    </div>
+    <template id="chatRow"><div class="msg">
+      <span class="portrait"></span>
+      <div class="words"><b></b><small></small><time></time><p dir="auto"></p></div>
+      <button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/></svg></button>
+    </div></template>
+    <button id="unmute" hidden>Unmute everyone</button>
+    <div id="chatNote" role="status" hidden></div>
+    <form id="composer" autocomplete="off">
+      <input id="entry" type="text" aria-label="Public message" maxlength="240" placeholder="Say something…" enterkeyhint="send">
+      <button id="send" aria-label="Send message" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+    </form>
+  </aside>
+  <div id="hint">Pet Marmalade<svg viewBox="0 0 56 40"><path d="M2 29Q44 43 48 6M37 14Q46 8 48 5Q50 11 54 16"/></svg></div>
+  <div class="controls">
+    <section id="panel" aria-label="Settings" hidden>
+      <label>Size<input id="size" type="range" min="75" max="115" value="100"></label>
+      <label>Fluff<input id="fluff" type="range" min="0" max="100" value="45"></label>
+      <label>Volume<input id="volume" type="range" min="0" max="100" value="65"></label>
+      <label>Show hand<input id="showHand" type="checkbox" checked></label>
+      <button id="reset">Reset</button>
+    </section>
+    <div id="cats" role="group" aria-label="Choose a cat">
+      <button data-cat="marmalade" data-tip="Marmalade" aria-label="Marmalade, ginger tabby" aria-pressed="true"><span><img alt="" src="assets/marmalade-mini.webp"></span></button>
+      <button data-cat="fig" data-tip="Fig" aria-label="Fig, tuxedo" aria-pressed="false"><span><img alt="" src="assets/fig-mini.webp"></span></button>
+      <button data-cat="pearl" data-tip="Pearl" aria-label="Pearl, seal point" aria-pressed="false"><span><img alt="" src="assets/pearl-mini.webp"></span></button>
+      <button data-cat="maple" data-tip="Maple" aria-label="Maple, calico" aria-pressed="false"><span><img alt="" src="assets/maple-mini.webp"></span></button>
+      <button data-cat="pepper" data-tip="Pepper" aria-label="Pepper, silver tabby" aria-pressed="false"><span><img alt="" src="assets/pepper-mini.webp"></span></button>
+      <button data-cat="mochi" data-tip="Mochi" aria-label="Mochi, snow white" aria-pressed="false"><span><img alt="" src="assets/mochi-mini.webp"></span></button>
+      <button data-cat="biscuit" data-tip="Biscuit" aria-label="Biscuit, buff tabby" aria-pressed="false"><span><img alt="" src="assets/biscuit-mini.webp"></span></button>
+      <button data-cat="truffle" data-tip="Truffle" aria-label="Truffle, tortoiseshell" aria-pressed="false"><span><img alt="" src="assets/truffle-mini.webp"></span></button>
+      <button data-cat="midnight" data-tip="Midnight" aria-label="Midnight, black" aria-pressed="false"><span><img alt="" src="assets/midnight-mini.webp"></span></button>
+      <button data-cat="misty" data-tip="Misty" aria-label="Misty, Russian blue" aria-pressed="false"><span><img alt="" src="assets/misty-mini.webp"></span></button>
+      <button data-cat="churro" data-tip="Churro" aria-label="Churro, Bengal" aria-pressed="false"><span><img alt="" src="assets/churro-mini.webp"></span></button>
+      <button data-cat="poppy" data-tip="Poppy" aria-label="Poppy, black and white" aria-pressed="false"><span><img alt="" src="assets/poppy-mini.webp"></span></button>
+      <button data-cat="kittens" data-tip="Kittens" aria-label="Three kittens" aria-pressed="false"><span><img alt="" src="assets/kittens-mini.webp"></span></button>
+    </div>
+    <div id="tray" role="group" aria-label="Play with Marmalade">
+      <button data-hand="reach" aria-label="Pet with original hand" data-tip="Original hand" aria-pressed="true"><span><img alt="" src="assets/reach.webp"></span></button>
+      <button data-hand="male" aria-label="Pet with male hand" data-tip="Male hand" aria-pressed="false"><span><img alt="" src="assets/male.webp"></span></button>
+      <button data-hand="female" aria-label="Pet with female hand" data-tip="Female hand" aria-pressed="false"><span><img alt="" src="assets/female.webp"></span></button>
+      <button data-hand="zombie" aria-label="Pet with a zombie hand" data-tip="Zombie" aria-pressed="false"><span><img alt="" src="assets/zombie.webp"></span></button>
+      <button data-hand="six" aria-label="Pet with a six-fingered glove" data-tip="Six fingers" aria-pressed="false"><span><img alt="" src="assets/six.webp"></span></button>
+      <i></i>
+      <button data-tool="brush" aria-label="Brush" aria-pressed="false" data-tip="Brush">
+        <svg viewBox="0 0 28 28"><g transform="rotate(39 14 14)"><rect x="8" y="1.5" width="12" height="15" rx="5"/><path d="M12 16.5 11.5 24a2.5 2.5 0 0 0 5 0l-.5-7.5M12 6v.2M16 6v.2M12 9v.2M16 9v.2M12 12v.2M16 12v.2"/></g></svg>
+      </button>
+      <button data-tool="feather" aria-label="Feather" aria-pressed="false" data-tip="Feather">
+        <svg viewBox="0 0 28 28"><path d="M3 25 18 10M7 21C3 8 16 3 25 3Q25 8 22 13L16 15 20 16Q16 22 7 21Z"/></svg>
+      </button>
+      <button data-tool="nip" aria-label="Catnip" aria-pressed="false" data-tip="Catnip">
+        <svg viewBox="0 0 28 28"><path d="M14 25V12M14 15C6 10 11 5 14 2C18 6 21 11 14 15ZM14 22C6 23 3 19 3 12Q13 13 14 22ZM14 22Q15 14 25 12Q25 23 14 22Z"/></svg>
+      </button>
+      <i></i>
+      <button id="settings" data-tip="Settings" aria-label="Settings" aria-controls="panel" aria-expanded="false">
+        <svg viewBox="0 0 24 24"><path d="M3 7h4m6 0h8M3 17h9m6 0h3"/><circle cx="10" cy="7" r="2.8"/><circle cx="15" cy="17" r="2.8"/></svg>
+      </button>
+    </div>
+  </div>
+  <span id="notice" role="status"></span>
+  <div role="status" id="status"></div>
+</main>
+<script type="module" src="picker.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
